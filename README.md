@@ -8,8 +8,9 @@ Orionix comes as an installer ISO that boots on UEFI and BIOS, installs Arch
 Linux to a disk, and sets up the Orionix desktop. You can also run
 `./install.sh` on an existing Arch or Omarchy system if you prefer.
 
-No bloat. Nothing is added that you did not ask for: no extra pages, no
-account system, no database, no background services.
+No bloat. Nothing is added that you did not ask for: no extra pages, no account system, no database, no background services.
+
+Minimum hardware: x86_64, two CPU cores, 2 GB of RAM (4 GB is comfortable), about 25 GB of free disk space. No GPU is required. A GPU with OpenGL 3.3 or newer gives a smoother screen and lets the login screen blur work.
 
 Website: https://Orionix-Deb.github.io/orionix/  
 Download: https://github.com/Orionix-Deb/orionix/releases/latest  
