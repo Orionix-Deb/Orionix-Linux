@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="orionix-mark-title">
+  <title id="orionix-mark-title">Orionix mark</title>
+  <!-- Compact Orionix mark: the O ring with the detached arm dot. Paints with currentColor. -->
+  <g fill="currentColor">
+    <path fill-rule="evenodd" d="M42 18A36 36 0 1 0 42 90A36 36 0 1 0 42 18ZM42 33.5A20.5 20.5 0 1 0 42 74.5A20.5 20.5 0 1 0 42 33.5Z"/>
+    <circle cx="81" cy="15" r="9.5"/>
+  </g>
+</svg>

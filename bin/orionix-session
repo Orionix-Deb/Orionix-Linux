@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# orionix-session — start the Orionix desktop pieces for this login.
+# Called by Hyprland (plain Arch) or by the Orionix Omarchy post-boot hook.
+set -u
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/orionix"
+LOG="$STATE_DIR/session.log"
+DOCK="${ORIONIX_DOCK_PATH:-$HOME/.config/quickshell/orionix-dock/shell.qml}"
+BAR="${ORIONIX_BAR_PATH:-$HOME/.config/quickshell/bar/shell.qml}"
+DATA="${ORIONIX_DATA_DIR:-$HOME/.local/share/orionix}"
+
+log() {
+  mkdir -p "$STATE_DIR"
+  printf '%s %s\n' "$(date +%H:%M:%S)" "$*" >> "$LOG"
+}
+
+running_config() {
+  pgrep -f "quickshell .*-p $1" >/dev/null 2>&1
+}
+
+start_dock() {
+  [[ -f "$DOCK" ]] || return 0
+  command -v quickshell >/dev/null 2>&1 || return 0
+  running_config "$DOCK" && return 0
+  setsid -f quickshell -n -p "$DOCK" >/dev/null 2>&1
+  log "started dock"
+}
+
+start_bar() {
+  [[ -f "$BAR" ]] || return 0
+  command -v quickshell >/dev/null 2>&1 || return 0
+  running_config "$BAR" && return 0
+  setsid -f quickshell -n -p "$BAR" >/dev/null 2>&1
+  log "started bar"
+}
+
+start_plain_arch_services() {
+  local mode wallpaper
+  mode="$("$HOME/.local/bin/orionix-theme" status 2>/dev/null || echo dark)"
+  wallpaper="$("$HOME/.local/bin/orionix-wallpaper" 2>/dev/null || true)"
+  [[ -f "$wallpaper" ]] || wallpaper="$DATA/wallpapers/orionix-$mode.jpg"
+
+  # Push GTK/portal settings for this mode (the install runs without a session).
+  "$HOME/.local/bin/orionix-theme" --no-reload "$mode" >/dev/null 2>&1 || true
+
+  if command -v swaybg >/dev/null 2>&1 && [[ -f "$wallpaper" ]] && ! pgrep -x swaybg >/dev/null 2>&1; then
+    setsid -f swaybg -i "$wallpaper" >/dev/null 2>&1
+    log "started swaybg ($mode)"
+  fi
+  if command -v mako >/dev/null 2>&1 && ! pgrep -x mako >/dev/null 2>&1; then
+    setsid -f mako >/dev/null 2>&1
+  fi
+  if command -v hypridle >/dev/null 2>&1 && ! pgrep -x hypridle >/dev/null 2>&1; then
+    setsid -f hypridle >/dev/null 2>&1
+  fi
+  if [[ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ]] \
+      && ! pgrep -f polkit-gnome-authentication-agent-1 >/dev/null 2>&1; then
+    setsid -f /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 >/dev/null 2>&1
+  fi
+  start_bar
+}
+
+# GUI login screen: Hyprland starts from the tty1 auto-login, then hyprlock
+# asks for the password before the desktop pieces start. ORIONIX_SKIP_LOGIN=1
+# skips it (for tests).
+login_gate() {
+  [[ "${ORIONIX_SKIP_LOGIN:-0}" == "1" ]] && return 0
+  command -v hyprlock >/dev/null 2>&1 || return 0
+  [[ -f "$HOME/.config/hypr/hyprlock.conf" ]] || return 0
+  log "login screen shown"
+  hyprlock >/dev/null 2>&1 || true
+  log "login screen unlocked"
+}
+
+if command -v omarchy-shell >/dev/null 2>&1; then
+  # Omarchy manages the desktop shell. If Rise is installed but not running,
+  # its own post-boot hook starts it and hides the Omarchy bar safely.
+  rise_hook="$HOME/.config/omarchy/hooks/post-boot.d/quickshell-rise"
+  if [[ -x "$rise_hook" ]] && ! running_config "$BAR"; then
+    setsid -f "$rise_hook" >/dev/null 2>&1
+  fi
+else
+  login_gate
+  start_plain_arch_services
+fi
+start_dock
+log "session ready"

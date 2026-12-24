@@ -1,0 +1,295 @@
+#!/usr/bin/env bash
+# orionix-install — install Orionix (Arch Linux base + Orionix desktop)
+# to a whole disk.
+#
+# Interactive use:      orionix-install
+# Unattended (tests):   orionix-install --yes --disk /dev/vda --poweroff
+set -euo pipefail
+
+VERSION="0.1.0"
+LIBDIR="/usr/local/lib/orionix"
+PACKAGE_FILE="$LIBDIR/packages-target.txt"
+TARGET_SETUP="$LIBDIR/target-setup.sh"
+REPO="/opt/orionix"
+MNT="/mnt"
+
+AUTO=0
+POWEROFF=0
+NO_REBOOT=0
+DISK_ARG=""
+USERNAME="orionix"
+PASSWORD="orionix"
+HOSTNAME_ARG="orionix"
+TZ_ARG="UTC"
+KEYMAP_ARG="us"
+XKB_ARG=""
+LOCALE_ARG="en_US.UTF-8"
+
+usage() {
+  cat <<'EOF'
+Usage: orionix-install [options]
+
+Options:
+  --yes             Do not ask questions (for automated installs).
+  --disk DEVICE     Disk to erase and install to (e.g. /dev/vda).
+  --user NAME       New user account (default: orionix).
+  --password PW     Password for that user (default: orionix).
+  --hostname NAME   Computer name (default: orionix).
+  --timezone TZ     Time zone (default: UTC).
+  --keymap CODE     Console keyboard layout (default: us).
+  --xkb CODE        Hyprland keyboard layout (default: same as --keymap).
+  --locale CODE     System locale (default: en_US.UTF-8).
+  --poweroff        Power off when finished instead of asking to reboot.
+  --no-reboot       Exit when finished without rebooting (for the GUI installer).
+  -h, --help        Show this help.
+EOF
+}
+
+while (( $# )); do
+  case "$1" in
+    --yes) AUTO=1 ;;
+    --poweroff) POWEROFF=1 ;;
+    --no-reboot) NO_REBOOT=1 ;;
+    --disk) shift; DISK_ARG="${1:-}" ;;
+    --disk=*) DISK_ARG="${1#*=}" ;;
+    --user) shift; USERNAME="${1:-}" ;;
+    --user=*) USERNAME="${1#*=}" ;;
+    --password) shift; PASSWORD="${1:-}" ;;
+    --password=*) PASSWORD="${1#*=}" ;;
+    --hostname) shift; HOSTNAME_ARG="${1:-}" ;;
+    --hostname=*) HOSTNAME_ARG="${1#*=}" ;;
+    --timezone) shift; TZ_ARG="${1:-}" ;;
+    --timezone=*) TZ_ARG="${1#*=}" ;;
+    --keymap) shift; KEYMAP_ARG="${1:-}" ;;
+    --keymap=*) KEYMAP_ARG="${1#*=}" ;;
+    --xkb) shift; XKB_ARG="${1:-}" ;;
+    --xkb=*) XKB_ARG="${1#*=}" ;;
+    --locale) shift; LOCALE_ARG="${1:-}" ;;
+    --locale=*) LOCALE_ARG="${1#*=}" ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf 'orionix-install: unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+
+if (( EUID != 0 )); then
+  printf 'orionix-install must run as root.\n' >&2
+  exit 1
+fi
+for f in "$PACKAGE_FILE" "$TARGET_SETUP"; do
+  [[ -f "$f" ]] || { printf 'orionix-install: missing %s\n' "$f" >&2; exit 1; }
+done
+[[ -f "$REPO/install.sh" ]] || { printf 'orionix-install: missing %s\n' "$REPO" >&2; exit 1; }
+
+if [[ -t 1 ]]; then B=$'\033[1m'; N=$'\033[0m'; else B=""; N=""; fi
+say() { printf '%s%s%s\n' "$B" "$*" "$N"; }
+info() { printf '  %s\n' "$*"; }
+step() { printf '\n%s==> %s%s\n' "$B" "$*" "$N"; }
+die() { printf '\nError: %s\n' "$*" >&2; exit 1; }
+
+part_path() {
+  local dev="$1" n="$2"
+  if [[ "$dev" =~ [0-9]$ ]]; then printf '%sp%s\n' "$dev" "$n"; else printf '%s%s\n' "$dev" "$n"; fi
+}
+
+disk_list() {
+  local dir name size model bytes
+  for dir in /sys/block/*; do
+    name="${dir##*/}"
+    case "$name" in
+      loop*|ram*|zram*|sr*|fd*|dm-*|md*|nbd*) continue ;;
+    esac
+    [[ -f "$dir/size" ]] || continue
+    bytes=$(( $(<"$dir/size") * 512 ))
+    (( bytes > 0 )) || continue
+    size="$(numfmt --to=iec --suffix=B "$bytes")"
+    model="$(cat "$dir/device/model" 2>/dev/null | tr -d '\n' | sed 's/^ *//; s/ *$//' || true)"
+    printf '%s\t%s\t%s\n' "$name" "$size" "${model:--}"
+  done
+}
+
+ask() {
+  local __var="$1" __default="$2" __prompt="$3" __answer=""
+  if [[ -n "$__default" ]]; then printf '  %s [%s]: ' "$__prompt" "$__default"
+  else printf '  %s: ' "$__prompt"; fi
+  IFS= read -r __answer || true
+  [[ -n "$__answer" ]] || __answer="$__default"
+  printf -v "$__var" '%s' "$__answer"
+}
+
+valid_username() { [[ "$1" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; }
+valid_hostname() { [[ "$1" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$ ]]; }
+[[ -n "$XKB_ARG" ]] || XKB_ARG="$KEYMAP_ARG"
+
+printf '\n'
+say "  ORIONIX"
+printf '  Installer %s\n' "$VERSION"
+printf '  ------------------------------------------------------------------\n'
+
+# ── Target disk ────────────────────────────────────────────────────────────
+if [[ -z "$DISK_ARG" ]]; then
+  mapfile -t DISKS < <(disk_list)
+  (( ${#DISKS[@]} )) || die "No disks found."
+  if (( ${#DISKS[@]} == 1 )); then
+    IFS=$'\t' read -r d_name d_size d_model <<<"${DISKS[0]}"
+    DISK_ARG="/dev/$d_name"
+    info "Target disk: $DISK_ARG  $d_size  $d_model"
+  else
+    printf '\n  Disks:\n'
+    i=1
+    for entry in "${DISKS[@]}"; do
+      IFS=$'\t' read -r d_name d_size d_model <<<"$entry"
+      printf '    %d) /dev/%s  %s  %s\n' "$i" "$d_name" "$d_size" "$d_model"
+      (( i++ ))
+    done
+    printf '\n'
+    while :; do
+      ask choice "1" "Disk number"
+      if [[ "$choice" =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= ${#DISKS[@]} )); then
+        IFS=$'\t' read -r d_name d_size d_model <<<"${DISKS[$(( choice - 1 ))]}"
+        DISK_ARG="/dev/$d_name"
+        break
+      fi
+      printf '  Enter a number from 1 to %d.\n' "${#DISKS[@]}"
+    done
+  fi
+fi
+
+[[ -b "$DISK_ARG" ]] || die "$DISK_ARG is not a block device."
+DISK_ARG="$(readlink -f "$DISK_ARG")"
+DISK_NAME="${DISK_ARG##*/}"
+DISK_SIZE="$(numfmt --to=iec --suffix=B "$(( $(<"/sys/block/$DISK_NAME/size") * 512 ))")"
+DISK_MODEL="$(cat "/sys/block/$DISK_NAME/device/model" 2>/dev/null | tr -d '\n' | sed 's/^ *//; s/ *$//' || true)"
+
+if [[ -n "$(lsblk -no MOUNTPOINTS "$DISK_ARG" 2>/dev/null | tr -d ' ')" ]]; then
+  die "$DISK_ARG has mounted partitions. Unmount them first."
+fi
+
+# ── Options ────────────────────────────────────────────────────────────────
+if (( AUTO == 0 )); then
+  printf '\n'
+  while :; do
+    ask USERNAME "$USERNAME" "Username"
+    valid_username "$USERNAME" && break
+    printf '  Use lower-case letters, digits, _ and - (max 32).\n'
+  done
+  while :; do
+    ask HOSTNAME_ARG "$HOSTNAME_ARG" "Computer name"
+    valid_hostname "$HOSTNAME_ARG" && break
+    printf '  Use letters, digits and - only.\n'
+  done
+  while :; do
+    ask TZ_ARG "$TZ_ARG" "Time zone (e.g. Europe/Berlin)"
+    [[ -f "/usr/share/zoneinfo/$TZ_ARG" ]] && break
+    printf '  Unknown time zone.\n'
+  done
+  printf '  Password for %s [Enter = orionix]: ' "$USERNAME"
+  IFS= read -rs PASSWORD || true
+  printf '\n'
+  [[ -n "$PASSWORD" ]] || PASSWORD="orionix"
+fi
+
+valid_username "$USERNAME" || die "Invalid username: $USERNAME"
+valid_hostname "$HOSTNAME_ARG" || die "Invalid hostname: $HOSTNAME_ARG"
+[[ -f "/usr/share/zoneinfo/$TZ_ARG" ]] || die "Unknown time zone: $TZ_ARG"
+[[ "$KEYMAP_ARG" =~ ^[a-zA-Z0-9_-]+$ ]] || die "Invalid keyboard layout: $KEYMAP_ARG"
+[[ "$LOCALE_ARG" =~ ^[a-zA-Z0-9_.@-]+$ ]] || die "Invalid locale: $LOCALE_ARG"
+[[ -n "$PASSWORD" ]] || die "Empty password."
+
+IS_UEFI=0
+[[ -d /sys/firmware/efi ]] && IS_UEFI=1
+BOOT_MODE="BIOS (GRUB)"
+(( IS_UEFI )) && BOOT_MODE="UEFI (systemd-boot)"
+
+if (( AUTO == 0 )); then
+  printf '\n  Summary\n'
+  info "Disk       $DISK_ARG  ($DISK_SIZE, ${DISK_MODEL:--})"
+  info "Firmware   $BOOT_MODE"
+  info "User       $USERNAME"
+  info "Computer   $HOSTNAME_ARG"
+  info "Time zone  $TZ_ARG"
+  printf '\n  Everything on %s will be erased. Type "erase" to continue: ' "$DISK_ARG"
+  IFS= read -r answer || true
+  [[ "$answer" == "erase" ]] || { printf '  Cancelled. Nothing was changed.\n'; exit 1; }
+fi
+
+# ── Install ────────────────────────────────────────────────────────────────
+P1="$(part_path "$DISK_ARG" 1)"
+P2="$(part_path "$DISK_ARG" 2)"
+
+step "Partitioning $DISK_ARG"
+wipefs -a "$DISK_ARG" >/dev/null 2>&1 || true
+if (( IS_UEFI )); then
+  printf 'label: gpt\n,1G,U\n,+,L\n' | sfdisk --wipe always --wipe-partitions always "$DISK_ARG" >/dev/null
+else
+  printf 'label: dos\n,512M,83,*\n,+,83\n' | sfdisk --wipe always --wipe-partitions always "$DISK_ARG" >/dev/null
+fi
+blockdev --rereadpt "$DISK_ARG" 2>/dev/null || true
+udevadm settle
+for _ in {1..20}; do
+  [[ -b "$P1" && -b "$P2" ]] && break
+  sleep 0.5
+done
+[[ -b "$P1" && -b "$P2" ]] || die "Partitions $P1 and $P2 did not appear."
+
+step "Formatting"
+if (( IS_UEFI )); then
+  mkfs.fat -F 32 -n EFI "$P1" >/dev/null
+else
+  mkfs.ext4 -F -q -L boot "$P1" >/dev/null
+fi
+mkfs.ext4 -F -q -L orionix "$P2" >/dev/null
+ROOT_UUID="$(blkid -s UUID -o value "$P2")"
+
+step "Mounting"
+mount "$P2" "$MNT"
+mkdir -p "$MNT/boot"
+mount "$P1" "$MNT/boot"
+
+step "Installing packages"
+info "Arch base and Orionix desktop. This takes a few minutes."
+mapfile -t TARGET_PACKAGES < <(grep -vE '^[[:space:]]*(#|$)' "$PACKAGE_FILE")
+pacstrap -K "$MNT" "${TARGET_PACKAGES[@]}"
+
+genfstab -U "$MNT" > "$MNT/etc/fstab"
+
+step "Configuring Orionix"
+install -m 755 "$TARGET_SETUP" "$MNT/root/orionix-target-setup.sh"
+mkdir -p "$MNT/opt/orionix"
+cp -a "$REPO/." "$MNT/opt/orionix/"
+install -D -m 644 "$REPO/config/wayland-sessions/orionix.desktop" "$MNT/usr/share/wayland-sessions/orionix.desktop"
+
+arch-chroot "$MNT" env \
+  USERNAME="$USERNAME" \
+  USER_PASSWORD="$PASSWORD" \
+  HOSTNAME_ARG="$HOSTNAME_ARG" \
+  TZ_ARG="$TZ_ARG" \
+  KEYMAP_ARG="$KEYMAP_ARG" \
+  XKB_ARG="$XKB_ARG" \
+  LOCALE_ARG="$LOCALE_ARG" \
+  DISK_ARG="$DISK_ARG" \
+  IS_UEFI="$IS_UEFI" \
+  ROOT_UUID="$ROOT_UUID" \
+  bash /root/orionix-target-setup.sh
+
+step "Finishing"
+sync
+umount -R "$MNT" 2>/dev/null || { sleep 1; umount -R "$MNT" 2>/dev/null || umount -Rl "$MNT"; }
+
+printf '\n'
+say "  Orionix $VERSION is installed."
+info "User: $USERNAME    Computer: $HOSTNAME_ARG    Disk: $DISK_ARG"
+
+if (( AUTO )); then
+  if (( POWEROFF )); then
+    poweroff -f
+  fi
+  if (( NO_REBOOT )); then
+    exit 0
+  fi
+  reboot -f
+fi
+
+printf '\n  Remove the install medium, then press Enter to reboot. '
+IFS= read -r _ || true
+reboot

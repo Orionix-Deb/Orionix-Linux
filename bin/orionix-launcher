@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# orionix-launcher — open (or close) the Orionix app launcher panel.
+set -u
+QS="${ORIONIX_LAUNCHER_QML:-$HOME/.config/quickshell/orionix-launcher/shell.qml}"
+QSBIN="${ORIONIX_QSBIN:-quickshell}"
+
+if command -v "$QSBIN" >/dev/null 2>&1; then :; else
+  echo "orionix-launcher: quickshell not found" >&2
+  exit 1
+fi
+if [[ ! -f "$QS" ]]; then
+  echo "orionix-launcher: missing $QS" >&2
+  exit 1
+fi
+
+# A second Super+Space closes the open panel.
+if pgrep -f "quickshell .*-p $QS" >/dev/null 2>&1; then
+  pkill -f "quickshell .*-p $QS" >/dev/null 2>&1 || true
+  exit 0
+fi
+exec "$QSBIN" -n -p "$QS"

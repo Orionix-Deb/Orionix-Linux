@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# orionix-keybinds — open (or close) the Orionix keybindings panel.
+set -u
+QS="${ORIONIX_KEYBINDS_QML:-$HOME/.config/quickshell/orionix-keybinds/shell.qml}"
+QSBIN="${ORIONIX_QSBIN:-quickshell}"
+
+if command -v "$QSBIN" >/dev/null 2>&1; then :; else
+  echo "orionix-keybinds: quickshell not found" >&2
+  exit 1
+fi
+if [[ ! -f "$QS" ]]; then
+  echo "orionix-keybinds: missing $QS" >&2
+  exit 1
+fi
+
+# A second Super+K closes the open panel.
+if pgrep -f "quickshell .*-p $QS" >/dev/null 2>&1; then
+  pkill -f "quickshell .*-p $QS" >/dev/null 2>&1 || true
+  exit 0
+fi
+exec "$QSBIN" -n -p "$QS"

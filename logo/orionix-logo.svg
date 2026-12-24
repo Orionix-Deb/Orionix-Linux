@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 474 104" role="img" aria-labelledby="orionix-title">
+  <title id="orionix-title">Orionix</title>
+  <!--
+    Orionix wordmark, redrawn as vectors from the source image.
+    Monochrome: every shape paints with currentColor, so it follows the
+    text color of wherever it is placed (light or dark mode).
+    The first "r" keeps its detached arm dot from the source logo.
+  -->
+  <g fill="currentColor">
+    <!-- O -->
+    <path fill-rule="evenodd" d="M50 4.9A50 49.3 0 1 0 50 103.5A50 49.3 0 1 0 50 4.9ZM50 27.6A26.8 26.6 0 1 0 50 80.8A26.8 26.6 0 1 0 50 27.6Z"/>
+    <!-- r: stem + detached arm dot -->
+    <rect x="111" y="38" width="22" height="62"/>
+    <circle cx="150.2" cy="49.7" r="12.6" opacity="0.72"/>
+    <!-- i -->
+    <rect x="171.5" y="38" width="21.6" height="62"/>
+    <circle cx="182.3" cy="12" r="11.7"/>
+    <!-- o -->
+    <path fill-rule="evenodd" d="M241.2 34.8A37.4 34.4 0 1 0 241.2 103.6A37.4 34.4 0 1 0 241.2 34.8ZM241.2 53.6A15 15.6 0 1 0 241.2 84.8A15 15.6 0 1 0 241.2 53.6Z"/>
+    <!-- n -->
+    <path d="M290 100V38H311.4V46.36A23.25 23.25 0 0 1 330.75 36A23.25 23.25 0 0 1 354 59.25V100H333.2V63.5A10.8 10.8 0 0 0 311.6 63.5H311.4V100Z"/>
+    <!-- i -->
+    <rect x="368" y="38" width="22" height="62"/>
+    <circle cx="379.1" cy="12" r="11.7"/>
+    <!-- x -->
+    <path d="M402 38H424.2L472.6 100H450.4ZM448.8 38H471L423.2 100H401Z"/>
+  </g>
+</svg>

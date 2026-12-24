@@ -1,0 +1,15 @@
+# Extra packages for the live installer environment only.
+arch-install-scripts
+mkinitcpio
+mkinitcpio-archiso
+dosfstools
+gptfdisk
+dhcpcd
+iwd
+tzdata
+systemd-resolvconf
+iproute2
+iputils
+zsh
+grml-zsh-config
+syslinux

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# orionix-gui-start — start the graphical installer on the live image.
+# Runs the kiosk compositor as root on tty1. Exits when Hyprland exits.
+set -u
+
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/0}"
+mkdir -p "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Hyprland
+
+# Root on a live installer image: Hyprland needs the explicit override flag.
+exec start-hyprland -- --i-am-really-stupid

@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# orionix-wallpaper — change the desktop wallpaper without touching the theme
+# palette. The choice is saved in ~/.config/orionix/wallpaper and stays active
+# across light/dark switches; the palette still comes from the theme.
+#
+# Usage: orionix-wallpaper            print the current wallpaper
+#        orionix-wallpaper PATH       use PATH (jpg, png, webp)
+#        orionix-wallpaper reset      go back to the theme wallpaper
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/orionix"
+CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/orionix"
+CUSTOM_FILE="$CFG_DIR/wallpaper"
+DATA="${ORIONIX_DATA_DIR:-$HOME/.local/share/orionix}"
+if [[ ! -d "$DATA/wallpapers" ]]; then
+  DATA="$(cd "$SCRIPT_DIR/.." && pwd)"
+fi
+WALLS="$DATA/wallpapers"
+[[ -d "$WALLS" ]] || WALLS="$DATA/branding/wallpapers"
+COMPAT="$HOME/.config/omarchy/current"
+
+current_mode() {
+  local saved=""
+  [[ -f "$STATE_DIR/theme" ]] && saved="$(tr -d '[:space:]' < "$STATE_DIR/theme")"
+  case "$saved" in light) printf 'light\n' ;; *) printf 'dark\n' ;; esac
+}
+
+theme_wallpaper() {
+  local mode
+  mode="$(current_mode)"
+  printf '%s/orionix-%s.jpg\n' "$WALLS" "$mode"
+}
+
+custom_wallpaper() {
+  local path=""
+  [[ -f "$CUSTOM_FILE" ]] && path="$(head -n 1 "$CUSTOM_FILE" | tr -d '\r')"
+  if [[ -n "$path" && -f "$path" ]]; then
+    printf '%s\n' "$path"
+  fi
+}
+
+resolve_wallpaper() {
+  local custom
+  custom="$(custom_wallpaper)"
+  if [[ -n "$custom" ]]; then printf '%s\n' "$custom"; else theme_wallpaper; fi
+}
+
+apply_wallpaper() {
+  local wall="$1"
+  mkdir -p "$COMPAT"
+  ln -nsf "$wall" "$COMPAT/background"
+  if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v swaybg >/dev/null 2>&1; then
+    pkill -x swaybg >/dev/null 2>&1 || true
+    setsid -f swaybg -i "$wall" >/dev/null 2>&1
+  fi
+}
+
+case "${1:-}" in
+  ""|status|-h|--help)
+    resolve_wallpaper
+    exit 0
+    ;;
+  reset)
+    rm -f "$CUSTOM_FILE"
+    apply_wallpaper "$(theme_wallpaper)"
+    echo "Orionix: wallpaper reset to the theme wallpaper"
+    ;;
+  *)
+    if [[ ! -f "$1" ]]; then
+      echo "orionix-wallpaper: file not found: $1" >&2
+      exit 1
+    fi
+    path="$(realpath -- "$1")"
+    mkdir -p "$CFG_DIR"
+    printf '%s\n' "$path" > "$CUSTOM_FILE"
+    apply_wallpaper "$path"
+    echo "Orionix: wallpaper set to $path"
+    ;;
+esac

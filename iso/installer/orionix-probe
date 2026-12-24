@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# orionix-probe — list live-installer facts for the graphical installer:
+# firmware mode, available time zones and disks. One "key=value" per line.
+set -u
+
+if [[ -d /sys/firmware/efi ]]; then
+  echo "uefi=1"
+else
+  echo "uefi=0"
+fi
+
+if [[ -f /usr/share/zoneinfo/zone.tab ]]; then
+  grep -v '^#' /usr/share/zoneinfo/zone.tab | cut -f3 | sort -u | sed 's/^/tz=/'
+fi
+echo "tz=UTC"
+
+for dir in /sys/block/*; do
+  name="${dir##*/}"
+  case "$name" in
+    loop*|ram*|zram*|sr*|fd*|dm-*|md-*|nbd*) continue ;;
+  esac
+  [[ -f "$dir/size" ]] || continue
+  bytes=$(( $(<"$dir/size") * 512 ))
+  (( bytes > 0 )) || continue
+  size="$(numfmt --to=iec --suffix=B "$bytes")"
+  model="$(cat "$dir/device/model" 2>/dev/null | tr -d '\n' | sed 's/^ *//; s/ *$//')"
+  printf 'disk=/dev/%s|%s|%s\n' "$name" "$size" "${model:--}"
+done

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Orionix
+Comment=Orionix desktop (Hyprland + Quickshell)
+Exec=start-hyprland
+Type=Application
+DesktopNames=Hyprland;Orionix

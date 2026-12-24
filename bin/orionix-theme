@@ -1,0 +1,251 @@
+#!/usr/bin/env bash
+# orionix-theme — switch the Orionix desktop between its light and dark
+# monochrome palettes.
+#
+# Usage: orionix-theme [dark|light|toggle|status]
+# Options:
+#   --no-reload       Write theme files only; do not reload running apps.
+#   --standalone      Use Orionix's own templates even on an Omarchy system.
+#   -h, --help        Show this help.
+set -euo pipefail
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/orionix"
+STATE_FILE="$STATE_DIR/theme"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if [[ -n "${ORIONIX_DATA_DIR:-}" ]]; then
+  DATA="$ORIONIX_DATA_DIR"
+elif [[ -f "$SCRIPT_DIR/../themes/monochrome/dark.toml" ]]; then
+  DATA="$(cd "$SCRIPT_DIR/.." && pwd)"
+else
+  DATA="$HOME/.local/share/orionix"
+fi
+
+RELOAD=1
+STANDALONE=0
+MODE_ARG=""
+for arg in "$@"; do
+  case "$arg" in
+    --no-reload) RELOAD=0 ;;
+    --standalone) STANDALONE=1 ;;
+    -h|--help)
+      sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    dark|light|toggle|status) MODE_ARG="$arg" ;;
+    *)
+      echo "orionix-theme: unknown argument: $arg" >&2
+      exit 2
+      ;;
+  esac
+done
+
+is_omarchy() {
+  (( STANDALONE == 0 )) && command -v omarchy-theme-set >/dev/null 2>&1 \
+    && [[ -d /usr/share/omarchy ]]
+}
+
+omarchy_theme_name() {
+  local root state legacy
+  state="$HOME/.local/state/omarchy/current"
+  legacy="$HOME/.config/omarchy/current"
+  if [[ -d "$state" && -f "$state/theme.name" ]]; then
+    tr -d '[:space:]' < "$state/theme.name"
+  elif [[ -f "$legacy/theme.name" ]]; then
+    tr -d '[:space:]' < "$legacy/theme.name"
+  fi
+}
+
+current_mode() {
+  if [[ -f "$STATE_FILE" ]]; then
+    local saved
+    saved="$(tr -d '[:space:]' < "$STATE_FILE")"
+    case "$saved" in dark|light) printf '%s\n' "$saved"; return 0 ;; esac
+  fi
+  local om
+  om="$(omarchy_theme_name || true)"
+  case "$om" in
+    orionix-dark) printf 'dark\n'; return 0 ;;
+    orionix-light) printf 'light\n'; return 0 ;;
+  esac
+  printf 'dark\n'
+}
+
+# Parse themes/monochrome/<mode>.toml into PALETTE[key].
+declare -A PALETTE
+load_palette() {
+  local mode="$1" file line key value
+  file="$DATA/themes/monochrome/$mode.toml"
+  [[ -f "$file" ]] || { echo "orionix-theme: missing palette: $file" >&2; exit 1; }
+  PALETTE=()
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" =~ ^([a-z_]+)[[:space:]]*=[[:space:]]*\"([^\"]*)\"[[:space:]]*$ ]] || continue
+    key="${BASH_REMATCH[1]}"
+    value="${BASH_REMATCH[2]}"
+    PALETTE["$key"]="$value"
+    if [[ "$value" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+      local hex="${value#\#}"
+      PALETTE["${key}_hex"]="$hex"
+      PALETTE["${key}_rgb"]="$((16#${hex:0:2})),$((16#${hex:2:2})),$((16#${hex:4:2}))"
+    fi
+  done < "$file"
+}
+
+render_template() {
+  local src="$1" dst="$2" tmp
+      local -a sed_args=(-e "s|{{mode}}|${CURRENT_MODE}|g" \
+                     -e "s|{{name}}|${PALETTE[name]:-Orionix}|g" \
+                     -e "s|{{gtk_theme}}|${GTK_THEME}|g" \
+                     -e "s|{{gtk_prefer_dark}}|${GTK_PREFER_DARK}|g" \
+                     -e "s|{{lock_brightness}}|${LOCK_BRIGHTNESS:-0.5}|g" \
+                     -e "s|{{walls}}|${WALLS_DIR:-$DATA/wallpapers}|g" \
+                     -e "s|{{wallpaper}}|${WALLPAPER_FILE:-}|g" \
+                     -e "s|{{icon_theme}}|${ICON_THEME}|g")
+  local key
+  for key in "${!PALETTE[@]}"; do
+    sed_args+=(-e "s|{{${key}}}|${PALETTE[$key]}|g")
+  done
+  mkdir -p "$(dirname "$dst")"
+  tmp="$(mktemp "$(dirname "$dst")/.orionix-theme.XXXXXX")"
+  sed "${sed_args[@]}" "$src" > "$tmp"
+  mv -f "$tmp" "$dst"
+}
+
+install_omarchy_themes() {
+  local dest="$HOME/.config/omarchy/themes" mode
+  for mode in dark light; do
+    local src="$DATA/themes/omarchy/orionix-$mode"
+    [[ -d "$src" ]] || continue
+    mkdir -p "$dest/orionix-$mode"
+    cp -r "$src/." "$dest/orionix-$mode/"
+  done
+}
+
+# The wallpaper chosen with orionix-wallpaper (if any) wins over the theme
+# default. The palette never depends on the wallpaper.
+resolved_wallpaper() {
+  local walls="$1" mode="$2" custom=""
+  if [[ -f "$HOME/.config/orionix/wallpaper" ]]; then
+    custom="$(head -n 1 "$HOME/.config/orionix/wallpaper" | tr -d '\r')"
+  fi
+  if [[ -n "$custom" && -f "$custom" ]]; then
+    printf '%s\n' "$custom"
+  else
+    printf '%s/orionix-%s.jpg\n' "$walls" "$mode"
+  fi
+}
+
+apply_standalone() {
+  local mode="$1"
+  local tpl="$DATA/themes/templates"
+  load_palette "$mode"
+  CURRENT_MODE="$mode"
+  GTK_THEME="$([[ "$mode" == dark ]] && echo Adwaita-dark || echo Adwaita)"
+  GTK_PREFER_DARK="$([[ "$mode" == dark ]] && echo 1 || echo 0)"
+  ICON_THEME="Orionix-Mono-$([[ "$mode" == dark ]] && echo Dark || echo Light)"
+  LOCK_BRIGHTNESS="$([[ "$mode" == dark ]] && echo 0.42 || echo 0.88)"
+  WALLS_DIR="$DATA/wallpapers"
+  [[ -d "$WALLS_DIR" ]] || WALLS_DIR="$DATA/branding/wallpapers"
+  WALLPAPER_FILE="$(resolved_wallpaper "$WALLS_DIR" "$mode")"
+
+  render_template "$tpl/hypr-colors.lua.tpl" "$HOME/.config/hypr/orionix-colors.lua"
+  render_template "$tpl/hyprlock.conf.tpl" "$HOME/.config/hypr/hyprlock.conf"
+  render_template "$tpl/foot-colors.ini.tpl" "$HOME/.config/foot/orionix-colors.ini"
+  render_template "$tpl/fuzzel-colors.ini.tpl" "$HOME/.config/fuzzel/orionix-colors.ini"
+  render_template "$tpl/mako.ini.tpl" "$HOME/.config/mako/config"
+  render_template "$tpl/gtk-settings.ini.tpl" "$HOME/.config/gtk-3.0/settings.ini"
+  render_template "$tpl/gtk-settings.ini.tpl" "$HOME/.config/gtk-4.0/settings.ini"
+  render_template "$tpl/gtk.css.tpl" "$HOME/.config/gtk-3.0/gtk.css"
+  render_template "$tpl/gtk.css.tpl" "$HOME/.config/gtk-4.0/gtk.css"
+
+  # Quickshell Rise reads its palette and wallpapers from this Omarchy-shaped
+  # path, so Orionix keeps that path filled even on plain Arch.
+  local compat="$HOME/.config/omarchy/current"
+  local walls="$DATA/wallpapers"
+  [[ -d "$walls" ]] || walls="$DATA/branding/wallpapers"
+  mkdir -p "$compat/theme"
+  cp -f "$DATA/themes/omarchy/orionix-$mode/colors.toml" "$compat/theme/colors.toml"
+  printf 'orionix-%s\n' "$mode" > "$compat/theme.name"
+  if [[ -d "$walls" ]]; then
+    ln -nsf "$walls" "$compat/theme/backgrounds"
+    ln -nsf "${WALLPAPER_FILE:-$walls/orionix-$mode.jpg}" "$compat/background"
+    # Wallpapers the Rise picker offers; drop your own black-and-white images here.
+    mkdir -p "$HOME/.config/omarchy/backgrounds"
+    ln -nsf "$walls" "$HOME/.config/omarchy/backgrounds/orionix-dark"
+    ln -nsf "$walls" "$HOME/.config/omarchy/backgrounds/orionix-light"
+  fi
+  # GTK4 apps and portals read these through GSettings, not settings.ini.
+  # This only works inside a user session; in a chroot it fails silently and
+  # orionix-session repeats it at login.
+  if command -v gsettings >/dev/null 2>&1 && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}${XDG_RUNTIME_DIR:-}" ]]; then
+    local scheme="default"
+    [[ "$mode" == dark ]] && scheme="prefer-dark"
+    gsettings set org.gnome.desktop.interface color-scheme "$scheme" >/dev/null 2>&1 || true
+    gsettings set org.gnome.desktop.interface gtk-theme "$GTK_THEME" >/dev/null 2>&1 || true
+    gsettings set org.gnome.desktop.interface icon-theme "$ICON_THEME" >/dev/null 2>&1 || true
+    gsettings set org.gnome.desktop.interface font-name "Poppins 11" >/dev/null 2>&1 || true
+    gsettings set org.gnome.desktop.interface document-font-name "Poppins 11" >/dev/null 2>&1 || true
+  fi
+  mkdir -p "$STATE_DIR"
+  printf '%s\n' "$mode" > "$STATE_FILE"
+  echo "Orionix: $mode mode applied"
+}
+
+apply_omarchy() {
+  local mode="$1"
+  mkdir -p "$STATE_DIR"
+  printf '%s\n' "$mode" > "$STATE_FILE"
+  install_omarchy_themes
+  if (( RELOAD == 0 )); then
+    echo "Orionix: $mode mode saved (no reload requested)"
+    return 0
+  fi
+  omarchy-theme-set "orionix-$mode"
+  echo "Orionix: $mode mode applied through Omarchy"
+}
+
+refresh_live_apps() {
+  local mode="$1"
+  (( RELOAD == 1 )) || return 0
+  [[ -n "${WAYLAND_DISPLAY:-}" ]] || return 0
+  if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+    hyprctl reload >/dev/null 2>&1 || true
+  fi
+  local walls="$DATA/wallpapers"
+  [[ -d "$walls" ]] || walls="$DATA/branding/wallpapers"
+  local wallpaper
+  wallpaper="$(resolved_wallpaper "$walls" "$mode")"
+  if command -v swaybg >/dev/null 2>&1 && [[ -f "$wallpaper" ]]; then
+    pkill -x swaybg >/dev/null 2>&1 || true
+    setsid -f swaybg -i "$wallpaper" >/dev/null 2>&1
+  fi
+  if command -v makoctl >/dev/null 2>&1; then
+    makoctl reload >/dev/null 2>&1 || true
+  fi
+  # Nautilus reads the GTK color scheme only when it starts. Restart it so an
+  # open window does not keep the old background with the new icon color.
+  if command -v nautilus >/dev/null 2>&1 && pgrep -x nautilus >/dev/null 2>&1; then
+    nautilus -q >/dev/null 2>&1 || true
+    setsid -f sh -c 'sleep 0.6; exec nautilus --new-window' >/dev/null 2>&1 &
+  fi
+}
+
+case "${MODE_ARG:-status}" in
+  status)
+    printf '%s\n' "$(current_mode)"
+    exit 0
+    ;;
+  toggle)
+    if [[ "$(current_mode)" == dark ]]; then MODE_ARG=light; else MODE_ARG=dark; fi
+    ;;
+  dark|light)
+    MODE_ARG="$MODE_ARG"
+    ;;
+esac
+
+if is_omarchy; then
+  apply_omarchy "$MODE_ARG"
+else
+  apply_standalone "$MODE_ARG"
+  refresh_live_apps "$MODE_ARG"
+fi

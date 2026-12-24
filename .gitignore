@@ -1,0 +1,17 @@
+dist/
+out/
+vm/*.qcow2
+vm/*.raw
+vm/*.fd
+vm/*.log
+vm/*.ppm
+vm/*.png
+iso/profile/airootfs/opt/
+iso/profile/airootfs/usr/local/lib/
+iso/profile/airootfs/usr/local/bin/orionix-install
+iso/profile/packages.x86_64
+
+.cloud-attachments/
+.freebuff/
+vm/.boot/
+site/favicon.ico

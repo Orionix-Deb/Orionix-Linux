@@ -1,0 +1,3 @@
+#!/bin/sh
+# Orionix: start the system Zen Browser install.
+exec /opt/zen/zen "$@"

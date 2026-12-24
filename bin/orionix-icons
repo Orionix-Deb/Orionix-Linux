@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# orionix-icons — build and install the Orionix monochrome icon themes
+# (Orionix-Mono-Dark and Orionix-Mono-Light) from their SVG sources.
+#
+# Usage: orionix-icons [--build-only]
+# The generated themes go to ${XDG_DATA_HOME:-$HOME/.local/share}/icons.
+# With --build-only they go to ./dist/icons in the source tree instead.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -n "${ORIONIX_DATA_DIR:-}" ]]; then
+  DATA="$ORIONIX_DATA_DIR"
+elif [[ -f "$SCRIPT_DIR/../themes/monochrome/dark.toml" ]]; then
+  DATA="$(cd "$SCRIPT_DIR/.." && pwd)"
+else
+  DATA="$HOME/.local/share/orionix"
+fi
+SRC="$DATA/icons/src"
+BUILD_ONLY=0
+[[ "${1:-}" == "--build-only" ]] && BUILD_ONLY=1
+if (( BUILD_ONLY )); then
+  OUT="$(cd "$SCRIPT_DIR/.." && pwd)/dist/icons"
+else
+  OUT="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
+fi
+
+[[ -d "$SRC" ]] || { echo "orionix-icons: missing icon sources: $SRC" >&2; exit 1; }
+
+# Alias icon names (the names .desktop files and apps use) -> one base drawing.
+ALIASES='terminal:foot footclient:terminal org.gnome.Console:terminal org.gnome.Terminal:terminal Alacritty:terminal alacritty:terminal kitty:terminal com.mitchellh.ghostty:terminal ghostty:terminal xfce4-terminal:terminal konsole:terminal org.kde.konsole:terminal wezterm:terminal org.wezfurlong.wezterm:terminal utilities-terminal:terminal utility-terminal:terminal terminal-emulator:terminal omarchy-terminal:terminal xterm:terminal kgx:terminal
+browser:google-chrome google-chrome-stable:browser chromium:browser chromium-browser:browser brave-browser:browser brave-desktop:browser firefox:browser org.mozilla.firefox:browser zen-browser:browser helium-browser:browser helium:browser microsoft-edge:browser web-browser:browser internet-web-browser:browser
+files:folio org.gnome.Nautilus:files nautilus:files system-file-manager:files thunar:files org.gnome.Thunar:files dolphin:files org.kde.dolphin:files nemo:files caja:files folder:files user-home:files folder-home:files file-manager:files folder-documents:files folder-music:files folder-pictures:files folder-videos:files folder-desktop:files folder-templates:files folder-public:files folder-publicshare:files folder-open:files folder-drag-accept:files user-desktop:files user-trash:files user-documents:files trash:files
+editor:code code-oss:editor com.visualstudio.code:editor vscodium:editor zed:editor dev.zed.Zed:editor nvim:editor neovim:editor org.vim.Vim:editor gvim:editor helix:editor obsidian:editor md.obsidian.Obsidian:editor omawrite:editor sublime-text:editor emacs:editor
+music:audio-x-generic audio-player:music spotify:music cliamp:music rhythmbox:music org.gnome.Rhythmbox3:music audacious:music amberol:music elisa:music multimedia-player:music media-player:music simpmusic-tui:music
+settings:applications-system preferences-system:settings org.gnome.Settings:settings gnome-control-center:settings systemsettings:settings pavucontrol:settings org.pulseaudio.pavucontrol:settings nm-connection-editor:settings fcitx5:settings fcitx:settings org.fcitx.Fcitx5:settings system-config-printer:settings cups:settings uuctl:settings settings-applications:settings
+image:image-x-generic image-viewer:image org.gnome.eog:image eog:image pinta:image com.github.PintaProject.Pinta:image gimp:image org.gimp.GIMP:image imv:image omaview:image org.gnome.Loupe:image gthumb:image ristretto:image inkscape:image org.inkscape.Inkscape:image org.gnome.Papers:image papers:image document-viewer:image
+video:video-x-generic video-player:video org.gnome.Totem:video totem:video mpv:video vlc:video org.videolan.VLC:video
+mail:mail-app mail-client:mail mailreader:mail thunderbird:mail org.mozilla.Thunderbird:mail evolution:mail org.gnome.Evolution:mail org.gnome.Geary:mail
+chat:internet-chat chat-app:chat discord:chat com.discordapp.Discord:chat telegram:chat org.telegram.desktop:chat signal:chat org.signal.Signal:chat whatsapp:chat slack:chat element:chat im.riot.Riot:chat conversations:chat
+calendar:org.gnome.Calendar calendar-app:calendar gnome-calendar:calendar
+calculator:accessories-calculator omacalc:calculator org.gnome.Calculator:calculator gnome-calculator:calculator kcalc:calculator qalculate:calculator speedcrunch:calculator
+camera:camera-photo camera-web:cameras org.gnome.Snapshot:camera snapshot:camera cheese:camera org.gnome.Cheese:camera kamoso:camera
+notes:accessories-notes notes-app:notes org.gnome.Notes:notes plain:notes gedit:notes org.gnome.TextEditor:notes libreoffice-writer:notes libreoffice-startcenter:notes
+download:folder-download internet-download transmission:download org.transmissionbt.Transmission:download qbittorrent:download org.qbittorrent.qBittorrent:download
+archive:package-x-generic file-roller:archive org.gnome.FileRoller:archive ark:archive org.kde.ark:archive
+power:system-shutdown preferences-system-power:power gnome-power-panel:power
+search:system-search edit-find accessories-search:search find:search
+apps:view-app-grid application-x-executable:generic application-menu:apps start-here:apps software:apps org.gnome.Software:apps system-software-install:apps
+clock:alarm org.gnome.clocks:clock date-time:clock
+lock:system-lock-screen screen-lock:lock changes-prevent:lock
+user:avatar-default system-users:user
+orionix:application-default-icon'
+
+INDEX_TEMPLATE() {
+  local name="$1"
+  cat <<EOF
+[Icon Theme]
+Name=${name}
+Comment=Monochrome outline icons for Orionix
+Inherits=hicolor
+Directories=scalable/apps
+
+[scalable/apps]
+Size=48
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Applications
+EOF
+}
+
+build_variant() {
+  local variant="$1" color="$2" name="$3"
+  local dir="$OUT/$name"
+  rm -rf "$dir"
+  mkdir -p "$dir/scalable/apps"
+  INDEX_TEMPLATE "$name" > "$dir/index.theme"
+  local src base
+  for src in "$SRC"/*.svg; do
+    base="$(basename "$src")"
+    sed "s/currentColor/${color}/g" "$src" > "$dir/scalable/apps/$base"
+  done
+  local line pair alias target
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    for pair in $line; do
+      alias="${pair%%:*}"
+      target="${pair#*:}"
+      [[ -f "$dir/scalable/apps/$alias.svg" ]] || ln -s "$target.svg" "$dir/scalable/apps/$alias.svg"
+    done
+  done <<< "$ALIASES"
+  echo "built $dir"
+}
+
+build_variant dark "#f2f2f2" "Orionix-Mono-Dark"
+build_variant light "#111111" "Orionix-Mono-Light"
+
+if (( BUILD_ONLY == 0 )); then
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -qtf "$OUT/Orionix-Mono-Dark" >/dev/null 2>&1 || true
+    gtk-update-icon-cache -qtf "$OUT/Orionix-Mono-Light" >/dev/null 2>&1 || true
+  fi
+fi
+# The active icon theme is set by orionix-theme together with the other
+# GSettings values, so it stays in sync with light/dark mode.

@@ -1,0 +1,8 @@
+NAME="Orionix"
+PRETTY_NAME="Orionix live installer"
+ID=orionix
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="0;37"
+HOME_URL="https://archlinux.org/"
+BUG_REPORT_URL="https://archlinux.org/"

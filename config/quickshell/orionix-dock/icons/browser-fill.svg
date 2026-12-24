@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <mask id="m">
+    <circle cx="12" cy="12" r="8.5" fill="#ffffff"/>
+    <ellipse cx="12" cy="12" rx="3.6" ry="8.5" fill="none" stroke="#000000" stroke-width="1.7"/>
+    <path d="M3.7 9.4h16.6M3.7 14.6h16.6" fill="none" stroke="#000000" stroke-width="1.7"/>
+  </mask>
+  <circle cx="12" cy="12" r="8.5" fill="#ffffff" mask="url(#m)"/>
+</svg>
