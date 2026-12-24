@@ -8,6 +8,9 @@ Orionix comes as an installer ISO that boots on UEFI and BIOS, installs Arch
 Linux to a disk, and sets up the Orionix desktop. You can also run
 `./install.sh` on an existing Arch or Omarchy system if you prefer.
 
+No bloat. Nothing is added that you did not ask for: no extra pages, no
+account system, no database, no background services.
+
 Website: https://Orionix-Deb.github.io/orionix/  
 Download: https://github.com/Orionix-Deb/orionix/releases/latest  
 Source for the website: `site/`.
