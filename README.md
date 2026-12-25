@@ -13,8 +13,8 @@ No bloat: no extra pages, no account system, no database and no background servi
 
 Minimum hardware: x86_64, two CPU cores, 2 GB of RAM (4 GB is better), about 25 GB of free disk space. No GPU is required. OpenGL 3.3 or newer gives a smoother screen and the login screen blur.
 
-Website: https://Orionix-Deb.github.io/orionix/  
-Download: https://github.com/Orionix-Deb/orionix/releases/latest  
+Website: https://Orionix-Deb.github.io/Orionix-Linux/  
+Download: https://github.com/Orionix-Deb/Orionix-Linux/releases/latest  
 Source for the website: `site/`.
 
 ## Screenshots
@@ -68,7 +68,7 @@ Run `./vm/run-vm.sh` again to boot the installed system. Options:
 ## Install on a real machine
 
 Download the ISO from the releases page:
-https://github.com/Orionix-Deb/orionix/releases/latest/download/orionix-2026.12.24-x86_64.iso
+https://github.com/Orionix-Deb/Orionix-Linux/releases/latest/download/orionix-2026.12.24-x86_64.iso
 
 Write the ISO to a USB stick, boot it on the target machine, and run the
 installer the same way. The installer erases the disk you pick, installs
@@ -148,7 +148,7 @@ Arch Linux and Arch-based systems only. Run the installer as your normal
 user, not root.
 
 ```sh
-git clone https://github.com/Orionix-Deb/orionix.git
+git clone https://github.com/Orionix-Deb/Orionix-Linux.git
 cd orionix
 ./install.sh --dry-run     # show every step first
 ./install.sh               # plain Arch: packages, configs, session entry
