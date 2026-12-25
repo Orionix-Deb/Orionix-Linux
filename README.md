@@ -1,16 +1,17 @@
 # Orionix
 
-A small Arch-based operating system with one look: monochrome, calm, and
-light. It pairs the Hyprland compositor with the Quickshell Rise bar, a dock
-built for Orionix, a light and a dark mode, and one monochrome icon set.
+Orionix is an Arch-based desktop with a monochrome look. Hyprland runs the
+session and the Quickshell Rise bar sits on the top edge. Orionix adds its
+own dock, app launcher, keybind list, icon set and font. There is a dark
+theme and a light theme, and both use the same layout.
 
-Orionix comes as an installer ISO that boots on UEFI and BIOS, installs Arch
-Linux to a disk, and sets up the Orionix desktop. You can also run
-`./install.sh` on an existing Arch or Omarchy system if you prefer.
+The ISO boots on UEFI and BIOS, installs Arch Linux on a disk, and sets up
+the Orionix desktop. On an existing Arch or Omarchy system, run
+`./install.sh` instead.
 
-No bloat. Nothing is added that you did not ask for: no extra pages, no account system, no database, no background services.
+No bloat: no extra pages, no account system, no database and no background services.
 
-Minimum hardware: x86_64, two CPU cores, 2 GB of RAM (4 GB is comfortable), about 25 GB of free disk space. No GPU is required. A GPU with OpenGL 3.3 or newer gives a smoother screen and lets the login screen blur work.
+Minimum hardware: x86_64, two CPU cores, 2 GB of RAM (4 GB is better), about 25 GB of free disk space. No GPU is required. OpenGL 3.3 or newer gives a smoother screen and the login screen blur.
 
 Website: https://Orionix-Deb.github.io/orionix/  
 Download: https://github.com/Orionix-Deb/orionix/releases/latest  

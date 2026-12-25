@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Orionix - a monochrome Arch Linux desktop</title>
-  <meta name="description" content="Orionix is an Arch-based desktop with one monochrome look: Hyprland 0.57, the Quickshell Rise bar, its own dock and launcher, grayscale icons and Poppins. Download the ISO or install it over Arch Linux.">
+  <meta name="description" content="Orionix is an Arch-based desktop with a monochrome look: Hyprland 0.57, the Quickshell Rise bar, its own dock and launcher, grayscale icons and Poppins. Download the ISO or install it on Arch Linux.">
   <meta name="theme-color" content="#0b0b0a">
   <link rel="icon" href="assets/icons/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="assets/icons/favicon-32.png" sizes="32x32">
@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="styles.css">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Orionix - a monochrome Arch Linux desktop">
-  <meta property="og:description" content="Hyprland, the Quickshell Rise bar, a built-in dock, launcher and keybinds panel. One monochrome look, dark or light. ISO and Arch installer.">
+  <meta property="og:description" content="Hyprland, the Quickshell Rise bar, a dock, an app launcher and a keybind list, in a dark and a light theme. ISO and Arch installer.">
   <meta property="og:image" content="assets/og-image.jpg">
   <meta property="og:url" content="https://Orionix-Deb.github.io/orionix/">
   <link rel="canonical" href="https://Orionix-Deb.github.io/orionix/">
@@ -43,8 +43,8 @@
   <main id="main">
     <section class="hero wrap" id="top">
       <div class="hero-copy">
-        <h1>Monochrome, from login to terminal.</h1>
-        <p class="lede">Orionix is an Arch-based desktop with one look. Hyprland 0.57 runs the session, Quickshell Rise runs the bar, and Orionix supplies the dock, launcher, keybinds panel, grayscale icons and font. Dark and light share the same layout.</p>
+        <h1>A monochrome Arch desktop.</h1>
+        <p class="lede">Orionix is an Arch-based desktop with a monochrome look. Hyprland 0.57 runs the session and the Quickshell Rise bar sits on the top edge. Orionix adds a dock, an app launcher, a keybind list, grayscale icons and the Poppins font. Dark and light use the same layout.</p>
         <div class="actions">
           <a class="btn btn-solid" href="#download">Download the ISO</a>
           <a class="btn btn-line" href="#install">Install on Arch</a>
@@ -79,23 +79,23 @@
 
     <section class="section wrap" id="desktop">
       <div class="section-head">
-        <h2>One desktop, built as a whole.</h2>
+        <h2>What is in Orionix</h2>
         <div class="section-text">
-          <p>Orionix is not a theme pack on top of someone else's layout. The panel, dock, launcher, lock screen and icon set share the same geometry, the same hairline borders and the same monochrome palette.</p>
-          <p>It runs on Hyprland and follows the Arch way: a small set of packages, plain files in your home folder, and pacman when you want more.</p>
-          <p>No bloat. Nothing is added that you did not ask for: no extra pages, no account system, no database, no background services.</p>
-          <p><strong>Minimum hardware.</strong> x86_64, two CPU cores, at least 2 GB of RAM (4 GB is comfortable) and about 25 GB of free disk space. No GPU is needed. A GPU with OpenGL 3.3 or newer gives a smoother screen and lets the blur on the login screen work.</p>
+          <p>The bar, dock, app launcher, lock screen and icon set use the same borders and the same black-and-white colors. Switch between the dark and light theme and every part changes together.</p>
+          <p>Orionix runs on Hyprland and Arch Linux. The config files live in your home folder. Add more software with pacman.</p>
+          <p>No bloat: no extra pages, no account system, no database and no background services.</p>
+          <p><strong>Minimum hardware.</strong> x86_64, two CPU cores, 2 GB of RAM (4 GB is better) and about 25 GB of free disk space. A GPU is not required. With OpenGL 3.3 or newer the screen is smoother and the login screen blur works.</p>
         </div>
       </div>
 
       <div class="parts">
         <article class="part part-lead">
           <h3>Hyprland session</h3>
-          <p>Hyprland 0.57 runs from a single <code>hyprland.lua</code> config: 4 px gaps, 10 px rounding, hairline borders and one ease-out curve for motion. Window borders, bar and panels use the same light or dark palette, switched with <code>orionix-theme</code>.</p>
+          <p>Hyprland 0.57 runs from one <code>hyprland.lua</code> config file: 4 px gaps, 10 px rounding, hairline borders and one ease-out curve for motion. Window borders, bar and panels use the same dark or light palette. Change it with <code>orionix-theme</code>.</p>
         </article>
         <article class="part">
           <h3>Rise bar</h3>
-          <p>Quickshell Rise waits on the top edge with workspaces, CPU and memory, volume, clock, tray and network. Switch between the V1 and V2 bar in its control panel or with <code>qs-barctl switch v1</code> or <code>v2</code>.</p>
+          <p>The Rise bar sits on the top edge and shows workspaces, CPU and memory, volume, the clock, the tray and the network. Switch between V1 and V2 in its control panel, or run <code>qs-barctl switch v1</code> or <code>v2</code>.</p>
         </article>
         <article class="part">
           <h3>Orionix dock</h3>
@@ -103,7 +103,7 @@
         </article>
         <article class="part">
           <h3>Launcher and keybinds</h3>
-          <p><kbd>Super</kbd> + <kbd>Space</kbd> opens a full-screen app grid with a search field. <kbd>Super</kbd> + <kbd>K</kbd> opens a searchable list of every shortcut. Both close with <kbd>Esc</kbd>.</p>
+          <p><kbd>Super</kbd> + <kbd>Space</kbd> opens a full-screen app grid with a search field. <kbd>Super</kbd> + <kbd>K</kbd> opens a list of every shortcut with a search field. Both close with <kbd>Esc</kbd>.</p>
         </article>
         <article class="part">
           <h3>Icons, font and terminal</h3>
@@ -114,7 +114,7 @@
 
     <section class="statement" aria-label="Theme statement">
       <div class="wrap">
-        <p class="statement-line">One command flips every surface between dark and light.</p>
+        <p class="statement-line">Switch the whole desktop with one command.</p>
         <p class="statement-sub"><code>orionix-theme light</code> or <code>orionix-theme dark</code>. The layout stays the same.</p>
       </div>
     </section>
@@ -122,8 +122,8 @@
     <section class="showcase" id="screens">
       <div class="wrap">
         <div class="showcase-head">
-          <h2>Screens from the installed system.</h2>
-          <p>Captured at 1280 x 800 in the installed VM. Select a screen to open it at full size.</p>
+          <h2>Screens</h2>
+          <p>All screenshots are from the installed system at 1280 x 800. Click a screen to open it at full size.</p>
         </div>
 
         <div class="gallery">
@@ -133,7 +133,7 @@
             </button>
             <figcaption>
               <h3>Terminal banner</h3>
-              <p>Every interactive shell prints fastfetch and the Orionix sword. Set <code>ORIONIX_NO_FASTFETCH=1</code> to turn it off.</p>
+              <p>Every new shell shows fastfetch and the Orionix sword. Set <code>ORIONIX_NO_FASTFETCH=1</code> to turn it off.</p>
             </figcaption>
           </figure>
 
@@ -143,7 +143,7 @@
             </button>
             <figcaption>
               <h3>Full-screen launcher</h3>
-              <p><kbd>Super</kbd> + <kbd>Space</kbd> opens the grid. Type to filter, use the arrows to move, press Enter to open an app.</p>
+              <p><kbd>Super</kbd> + <kbd>Space</kbd> opens the grid. Type to filter, move with the arrow keys and press Enter to open an app.</p>
             </figcaption>
           </figure>
 
@@ -153,7 +153,7 @@
             </button>
             <figcaption>
               <h3>Keybind panel</h3>
-              <p><kbd>Super</kbd> + <kbd>K</kbd> opens every shortcut in a searchable panel, so you do not need to open the config to find one.</p>
+              <p><kbd>Super</kbd> + <kbd>K</kbd> opens a list of every shortcut with a search field. You do not need to open the config to find one.</p>
             </figcaption>
           </figure>
 
@@ -173,7 +173,7 @@
             </button>
             <figcaption>
               <h3>Dock settings</h3>
-              <p>Right-click the dock itself to reach the auto-hide switch. When it is on, the dock slides away and returns when the pointer reaches the bottom edge.</p>
+              <p>Right-click the dock itself to open the auto-hide switch. When it is on, the dock hides and comes back when the pointer reaches the bottom edge.</p>
             </figcaption>
           </figure>
 
@@ -204,7 +204,7 @@
       <div class="wrap get-grid">
         <div class="download-col">
           <h2>Download Orionix</h2>
-          <p class="get-lede">The ISO boots to a graphical installer. It erases the disk you choose, installs Arch Linux, then sets up the Orionix desktop. Use it on a spare disk or in a VM first.</p>
+          <p class="get-lede">The ISO starts the graphical installer. It erases the disk you choose, installs Arch Linux and sets up the Orionix desktop. Try it on a spare disk or in a VM first.</p>
 
           <dl class="file-list">
             <div><dt>File</dt><dd><code>orionix-2026.12.24-x86_64.iso</code></dd></div>
@@ -217,7 +217,7 @@
             <a class="btn btn-solid" href="https://github.com/Orionix-Deb/orionix/releases/latest/download/orionix-2026.12.24-x86_64.iso">Download ISO</a>
             <a class="btn btn-line" href="https://github.com/Orionix-Deb/orionix/releases">All releases</a>
           </div>
-          <p class="fineprint">The installer needs network access to Arch mirrors. It is attached to the GitHub release.</p>
+          <p class="fineprint">The installer needs network access to Arch mirrors. The ISO is on the GitHub release page.</p>
 
           <details class="usb">
             <summary>Write the ISO to a USB stick</summary>
@@ -252,7 +252,7 @@ cd orionix
 
           <div class="install-notes">
             <p><strong>On plain Arch</strong>, the installer pulls Hyprland, Quickshell, foot, Zen Browser, mpv and vim with pacman, writes the Orionix configs, installs Poppins and fastfetch, and starts the desktop on login.</p>
-            <p><strong>On Omarchy</strong>, it keeps your Hyprland setup and adds the Orionix themes, icons, Rise bar and dock. Choose <code>--theme light</code> or <code>--theme keep</code> if you want a different start.</p>
+            <p><strong>On Omarchy</strong>, it keeps your Hyprland setup and adds the Orionix themes, icons, Rise bar and dock. Choose <code>--theme light</code> or <code>--theme keep</code> to change the starting theme.</p>
             <p>Packages and the Zen Browser download need network access. <a href="https://github.com/Orionix-Deb/orionix#install-on-arch-or-omarchy">Read the full install notes</a>.</p>
           </div>
         </div>
@@ -266,7 +266,7 @@ cd orionix
         <use href="#orionix-logo"></use>
       </svg>
       <div class="footer-grid">
-        <p>An Arch-based monochrome desktop: Hyprland 0.57, Quickshell Rise, the Orionix dock, launcher and keybind panel.</p>
+        <p>An Arch-based monochrome desktop with Hyprland 0.57, the Quickshell Rise bar, a dock, an app launcher and a keybind list.</p>
         <nav aria-label="Project links">
           <a href="https://github.com/Orionix-Deb/orionix">GitHub</a>
           <a href="https://github.com/Orionix-Deb/orionix/releases">Releases</a>
