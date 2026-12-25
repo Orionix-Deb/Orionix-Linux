@@ -186,7 +186,6 @@ without downloading the browser.
 ## Credits
 
 - Quickshell Rise by HANCORE-linux (MIT): https://github.com/HANCORE-linux/quickshell-dots
-- Interface guidance: https://github.com/jakubkrehel/make-interfaces-feel-better
 - Arch Linux, Hyprland, Quickshell, and the Arch team's `archiso` tools.
 
 ## License
